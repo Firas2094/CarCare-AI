@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import com.firas.carcareai.domain.usecase.maintenance.AddMaintenanceUseCase
 import com.firas.carcareai.domain.usecase.maintenance.CalculateMaintenanceScheduleUseCase
 import com.firas.carcareai.domain.usecase.maintenance.DeleteMaintenanceUseCase
+import com.firas.carcareai.domain.usecase.maintenance.FilterMaintenancesUseCase
 import com.firas.carcareai.domain.usecase.maintenance.GetMaintenanceByIdUseCase
 import com.firas.carcareai.domain.usecase.maintenance.GetMaintenanceIntervalsUseCase
 import com.firas.carcareai.domain.usecase.maintenance.GetMaintenancesByVehicleUseCase
@@ -19,7 +20,8 @@ class MaintenanceViewModelFactory(
     private val deleteMaintenanceUseCase: DeleteMaintenanceUseCase,
     private val calculateMaintenanceScheduleUseCase: CalculateMaintenanceScheduleUseCase,
     private val getVehicleByIdUseCase: GetVehicleByIdUseCase,
-    private val getMaintenanceIntervalsUseCase: GetMaintenanceIntervalsUseCase
+    private val getMaintenanceIntervalsUseCase: GetMaintenanceIntervalsUseCase,
+    private val filterMaintenancesUseCase: FilterMaintenancesUseCase
 ) : ViewModelProvider.Factory {
 
     @Suppress("UNCHECKED_CAST")
@@ -36,7 +38,8 @@ class MaintenanceViewModelFactory(
                 deleteMaintenanceUseCase,
                 calculateMaintenanceScheduleUseCase,
                 getVehicleByIdUseCase,
-                getMaintenanceIntervalsUseCase
+                getMaintenanceIntervalsUseCase,
+                filterMaintenancesUseCase
             ) as T
         }
 

@@ -57,7 +57,8 @@ class MainActivity : ComponentActivity() {
             appContainer.deleteMaintenanceUseCase,
             appContainer.calculateMaintenanceScheduleUseCase,
             appContainer.getVehicleByIdUseCase,
-            appContainer.getMaintenanceIntervalsUseCase
+            appContainer.getMaintenanceIntervalsUseCase,
+            appContainer.filterMaintenancesUseCase
         )
 
         val maintenanceIntervalViewModelFactory = MaintenanceIntervalViewModelFactory(

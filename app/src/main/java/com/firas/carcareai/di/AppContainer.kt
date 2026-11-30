@@ -16,6 +16,7 @@ import com.firas.carcareai.domain.usecase.maintenance.AddMaintenanceUseCase
 import com.firas.carcareai.domain.usecase.maintenance.CalculateMaintenanceScheduleUseCase
 import com.firas.carcareai.domain.usecase.maintenance.DeleteMaintenanceIntervalUseCase
 import com.firas.carcareai.domain.usecase.maintenance.DeleteMaintenanceUseCase
+import com.firas.carcareai.domain.usecase.maintenance.FilterMaintenancesUseCase
 import com.firas.carcareai.domain.usecase.maintenance.GetMaintenanceByIdUseCase
 import com.firas.carcareai.domain.usecase.maintenance.GetMaintenanceIntervalsUseCase
 import com.firas.carcareai.domain.usecase.maintenance.GetMaintenanceRemindersUseCase
@@ -227,8 +228,14 @@ class AppContainer(context: Context) {
      * Calcule les statistiques financières des entretiens.
      * Ne nécessite pas de repository supplémentaire.
      */
-    val getMaintenanceStatisticsUseCase =
-        GetMaintenanceStatisticsUseCase()
+    val getMaintenanceStatisticsUseCase = GetMaintenanceStatisticsUseCase()
+
+
+    /**
+     * Filtre et trie l'historique des entretiens
+     * selon les critères sélectionnés par l'utilisateur.
+     */
+    val filterMaintenancesUseCase = FilterMaintenancesUseCase()
 
 
     /**
