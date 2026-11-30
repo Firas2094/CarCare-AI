@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -24,8 +25,10 @@ import com.firas.carcareai.core.model.Maintenance
 import com.firas.carcareai.core.model.MaintenanceSchedule
 import com.firas.carcareai.core.model.MaintenanceStatus
 import com.firas.carcareai.core.model.toFrenchLabel
+import com.firas.carcareai.presentation.maintenance.components.MaintenanceFilterSection
 import com.firas.carcareai.utils.formatCostFromCents
 import com.firas.carcareai.utils.formatDate
+import androidx.compose.material3.MaterialTheme
 
 @Composable
 fun MaintenanceScreen(
@@ -36,6 +39,10 @@ fun MaintenanceScreen(
 ) {
     val maintenances by viewModel.maintenances.collectAsState()
     val schedules by viewModel.maintenanceSchedules.collectAsState()
+
+    val filter by viewModel.maintenanceFilter.collectAsState()
+    val sortOrder by viewModel.maintenanceSortOrder.collectAsState()
+    val filteredMaintenances by viewModel.filteredMaintenances.collectAsState()
 
     LaunchedEffect(vehicleId) {
         viewModel.loadMaintenances(vehicleId)
@@ -71,15 +78,60 @@ fun MaintenanceScreen(
                 Text("Historique")
             }
 
+            // Section de recherche, de filtrage et de tri de l'historique.
+            item(key = "maintenance_filters") {
+
+                // Réinitialise les états locaux de la section lors d'un changement de véhicule.
+                key(vehicleId) {
+
+                    MaintenanceFilterSection(
+                        filter = filter,
+                        sortOrder = sortOrder,
+                        totalCount = maintenances.size,
+                        filteredCount = filteredMaintenances.size,
+                        onSearchQueryChanged = viewModel::updateSearchQuery,
+                        onTypeSelected = viewModel::updateMaintenanceType,
+                        onDateRangeChanged = viewModel::updateDateRange,
+                        onCostRangeChanged = viewModel::updateCostRange,
+                        onSortOrderSelected = viewModel::updateSortOrder,
+                        onResetFilters = viewModel::resetFilters
+                    )
+                }
+            }
+
+            // Affiche un message adapté lorsque l'historique est vide ou qu'aucun entretien ne correspond aux filtres.
+            if (filteredMaintenances.isEmpty()) {
+
+                item(key = "maintenance_empty_state") {
+
+                    Text(
+                        text = if (maintenances.isEmpty()) {
+                            "Aucun entretien enregistré."
+                        } else {
+                            "Aucun entretien ne correspond aux critères sélectionnés."
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 16.dp),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
             items(
-                items = maintenances, key = { maintenance -> maintenance.id }) { maintenance ->
+                items = filteredMaintenances,
+                key = { maintenance -> maintenance.id }
+            ) { maintenance ->
 
                 MaintenanceItem(
-                    maintenance = maintenance, onClick = {
+                    maintenance = maintenance,
+                    onClick = {
                         onMaintenanceClick(
                             maintenance.id
                         )
-                    })
+                    }
+                )
             }
         }
 
