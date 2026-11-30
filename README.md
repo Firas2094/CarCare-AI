@@ -28,6 +28,19 @@ The project is actively evolving, with AI-powered features planned for future re
 - Edit and delete maintenance records.
 - View maintenance history for each vehicle.
 
+### 🔍 Advanced Maintenance History Filtering and Sorting
+
+- Search maintenance records by garage name and notes, with case-insensitive matching.
+- Filter by maintenance type, date range, and minimum or maximum cost.
+- Combine multiple filters simultaneously.
+- Sort by date, cost, or mileage in ascending or descending order.
+- Keep records without a cost at the end of cost-based sorting.
+- Display a dynamic result counter and active filter count.
+- Reset filters and restore the default sorting order.
+- Display an empty state when no records match the selected criteria.
+- Preserve maintenance schedule calculations independently of history filters.
+- Update filtered results reactively without database schema changes.
+
 ### 📅 Maintenance Scheduling
 
 - Calculate upcoming maintenance deadlines.
@@ -105,7 +118,7 @@ flowchart TD
     A["App Module<br/>Jetpack Compose, ViewModels, Navigation"]
     B["Domain Module<br/>Use Cases, Repository Interfaces"]
     C["Data Module<br/>Room, DAO, Repository Implementations"]
-    D["Model Module<br/>Vehicle, Maintenance, MaintenanceSchedule, MaintenanceReminder"]
+    D["Model Module<br/>Vehicle, Maintenance, MaintenanceSchedule, MaintenanceReminder, MaintenanceFilter, MaintenanceSortOrder"]
 
     A --> B
     A --> D
@@ -123,7 +136,7 @@ flowchart TD
 ### Architecture Responsibilities
 
 - App: UI components, navigation, ViewModels, notifications, background tasks, and dependency configuration.
-- Domain: Business logic, repository contracts, maintenance calculations, statistics, and reminder use cases.
+- Domain: Business logic, repository contracts, maintenance calculations, statistics, reminder use cases, and maintenance history filtering and sorting.
 - Data: Room database, DAO implementations, entity mapping, database migrations, and repositories.
 - Model: Core business models shared across application layers.
 
@@ -156,7 +169,7 @@ flowchart LR
 ```
 
 This reactive approach ensures that maintenance schedules,
-financial statistics, and maintenance reminders are updated
+financial statistics, filtered maintenance history, and maintenance reminders are updated
 when their underlying data changes.
 
 ### Maintenance Reminders Architecture
@@ -198,6 +211,41 @@ The reminder center reuses existing maintenance calculation
 rules without introducing additional database tables or
 duplicating business logic.
 
+### Maintenance History Filtering Architecture
+
+The maintenance history combines the original maintenance list, filter state,
+and sorting preferences using Kotlin Flow. A dedicated domain use case applies
+filtering and sorting without modifying the original list.
+
+```mermaid
+flowchart TD
+    A["Maintenance Repository"] --> B["Original Maintenance List"]
+    B --> C["CalculateMaintenanceScheduleUseCase"]
+    C --> D["Maintenance Schedules"]
+    B --> E["Combine Flows"]
+    F["MaintenanceFilter StateFlow"] --> E
+    G["MaintenanceSortOrder StateFlow"] --> E
+    E --> H["FilterMaintenancesUseCase"]
+    H --> I["Filtered Maintenance StateFlow"]
+    I --> J["Maintenance History UI"]
+    D --> K["Maintenance Schedule UI"]
+    J -->|User interactions| F
+    J -->|Sorting selection| G
+
+    style A fill:#EF6C00,color:#fff
+    style C fill:#2E7D32,color:#fff
+    style H fill:#2E7D32,color:#fff
+    style E fill:#1565C0,color:#fff
+    style J fill:#00838F,color:#fff
+    style K fill:#00838F,color:#fff
+```
+
+Filtering uses inclusive date and cost boundaries. Records without a cost
+are excluded when a cost filter is active, while zero-cost records remain valid.
+The original maintenance list remains available for schedule calculations.
+Reusable Jetpack Compose components handle search, date selection, cost inputs,
+maintenance type selection, and sorting preferences.
+
 ## 🧪 Testing and Quality Assurance
 
 CarCare-AI combines automated testing, continuous integration,
@@ -210,6 +258,11 @@ and manual functional validation.
 - Validation of monthly expense aggregation.
 - Validation of maintenance category aggregation.
 - Validation of maintenance records without associated costs.
+- 18 unit tests for `FilterMaintenancesUseCase`.
+- Validation of type, date, cost, and combined filters.
+- Validation of inclusive boundaries, missing costs, and zero-cost records.
+- Validation of case-insensitive search and all six sorting options.
+- Validation of empty results and preservation of the original maintenance list.
 
 ### Functional Validation
 
@@ -221,6 +274,14 @@ and manual functional validation.
 - Reminder updates after maintenance operations.
 - Reminder removal after vehicle deletion.
 - Navigation and empty-state handling.
+- Maintenance history search, filtering, sorting, and reset workflows.
+- Maintenance detail navigation, editing, and deletion.
+- Reactive history updates and maintenance schedule recalculation.
+
+### Follow-up Validation
+
+- Confirm that inconsistent date ranges cannot be submitted.
+- Verify autonomous periodic notification execution in the background.
 
 Functional testing is performed on Android emulators
 and physical Android devices.
@@ -274,11 +335,15 @@ AI-powered capabilities.
 - Overdue and upcoming maintenance counters.
 - Reactive cross-vehicle maintenance monitoring.
 - Automatic reminder updates based on maintenance data changes.
+- Advanced maintenance history search, filtering, and sorting.
+- Reactive filter state and dynamic result counters.
+- Reusable maintenance filter components.
+- Unit tests for maintenance history filtering and sorting.
 - Continuous integration using GitHub Actions.
 
 ### 🔄 Current Development Priorities
 
-- Advanced maintenance history filtering and sorting.
+- PDF export of vehicle maintenance history.
 - Improving business rules and maintenance calculations.
 - Strengthening application stability and error handling.
 - Improving notification reliability.
@@ -287,8 +352,8 @@ AI-powered capabilities.
 
 ### 📅 Planned Features
 
-- Advanced maintenance history filtering and sorting.
 - PDF export of vehicle maintenance history.
+- Maintenance photos, invoices, and supporting attachments.
 - Advanced vehicle maintenance statistics.
 - Maintenance cost trends and financial analytics.
 - Vehicle maintenance budget tracking.
@@ -299,6 +364,9 @@ AI-powered capabilities.
 - Complete UI/UX redesign using Jetpack Compose.
 - Material Design 3 interface improvements.
 - Improved accessibility and user experience.
+- Internationalization with French, English, and Arabic support, including RTL layouts.
+- Dependency injection migration to Hilt or Dagger (selection pending).
+- Technical refactoring of shared maintenance and notification logic.
 
 ### 🎨 UI/UX Development Strategy
 
@@ -386,13 +454,18 @@ Windows:
 - [x] Centralized maintenance reminders center
 - [x] Dynamic maintenance reminder badge
 - [x] Reactive maintenance reminder updates
+- [x] Advanced maintenance history filtering
+- [x] Maintenance history sorting
+- [x] Search by garage and notes
+- [x] Reactive filter state and result counters
+- [x] Maintenance filtering and sorting unit tests
 - [x] GitHub Actions continuous integration
 
 ### Upcoming Features
 
-- [ ] Advanced maintenance history filtering
-- [ ] Maintenance history sorting
 - [ ] PDF export of maintenance history
+- [ ] Maintenance photos and invoice attachments
+- [ ] Technical refactoring and shared notification logic
 - [ ] Advanced financial analytics
 - [ ] Interactive expense charts
 - [ ] Maintenance cost trends
@@ -404,6 +477,8 @@ Windows:
 - [ ] Intelligent vehicle maintenance insights
 - [ ] Improved notification experience
 - [ ] Expanded automated test coverage
+- [ ] Internationalization (FR / EN / AR) and RTL support
+- [ ] Dependency injection migration (Hilt or Dagger)
 - [ ] Complete UI/UX redesign
 - [ ] Accessibility improvements
 - [ ] Application screenshots
