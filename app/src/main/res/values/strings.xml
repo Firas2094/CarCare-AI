@@ -1,3 +1,57 @@
 <resources>
     <string name="app_name">CarCare AI</string>
+
+    <!-- Colonnes du rapport PDF des entretiens -->
+    <string name="pdf_column_date">Date</string>
+    <string name="pdf_column_maintenance">Entretien</string>
+    <string name="pdf_column_mileage">Kilométrage</string>
+    <string name="pdf_column_garage">Garage</string>
+    <string name="pdf_column_cost">Coût</string>
+    <string name="pdf_column_notes">Notes</string>
+    <string name="pdf_maintenance_history_continued">Historique des entretiens (suite)</string>
+
+    <!-- Échéances d'entretien du rapport PDF -->
+    <string name="pdf_schedule_title">Échéances d\'entretien</string>
+    <string name="pdf_schedule_title_continued">Échéances d\'entretien (suite)</string>
+    <string name="pdf_schedule_status_ok">OK</string>
+    <string name="pdf_schedule_status_soon">À prévoir</string>
+    <string name="pdf_schedule_status_overdue">En retard</string>
+    <string name="pdf_schedule_status_unknown">Inconnu</string>
+    <string name="pdf_schedule_next_date">Prochaine échéance : %1$s</string>
+    <string name="pdf_schedule_remaining_days">%1$d jours restants</string>
+    <string name="pdf_schedule_next_mileage">Prochain entretien : %1$s km</string>
+    <string name="pdf_schedule_exceeded_km">%1$s km dépassés</string>
+    <string name="pdf_schedule_remaining_km">%1$s km restants</string>
+    <string name="pdf_schedule_exceeded_days">%1$d jours dépassés</string>
+    <string name="pdf_schedule_due_today">Échéance aujourd\'hui</string>
+    <string name="pdf_schedule_due_mileage">Kilométrage d\'échéance atteint</string>
+    <string name="pdf_schedule_unknown_history">Historique non renseigné</string>
+    <string name="pdf_schedule_empty">Aucune échéance à afficher.</string>
+
+    <!-- Pied de page du rapport PDF -->
+    <string name="pdf_footer_generated_at">Généré le %1$s</string>
+    <string name="pdf_footer_page_number">Page %1$d</string>
+
+    <!-- Export des rapports PDF -->
+    <string name="pdf_export_button">Exporter en PDF</string>
+    <string name="pdf_export_title">Exporter le rapport PDF</string>
+    <string name="pdf_export_description">Sélectionnez les entretiens à inclure dans le rapport.</string>
+    <string name="pdf_export_all">Historique complet</string>
+    <string name="pdf_export_all_description">Tous les entretiens du véhicule</string>
+    <string name="pdf_export_filtered">Historique filtré</string>
+    <string name="pdf_export_filtered_description">Uniquement les entretiens correspondant aux filtres actifs</string>
+    <string name="pdf_export_confirm">Exporter</string>
+    <string name="pdf_export_cancel">Annuler</string>
+    <string name="pdf_export_loading_title">Génération du rapport</string>
+    <string name="pdf_export_loading_message">Veuillez patienter…</string>
+    <string name="pdf_export_success_title">Rapport généré avec succès</string>
+    <string name="pdf_export_success_message">Votre document PDF est disponible.</string>
+    <string name="pdf_export_open">Ouvrir le PDF</string>
+    <string name="pdf_export_share">Partager le PDF</string>
+    <string name="pdf_export_close">Fermer</string>
+    <string name="pdf_export_error_title">Erreur</string>
+    <string name="pdf_export_error_message">Impossible de générer le rapport PDF.</string>
+    <string name="pdf_export_action_error">Impossible d’ouvrir ou de partager le document.</string>
+
+   >
 </resources>

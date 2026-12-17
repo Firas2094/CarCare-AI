@@ -25,6 +25,14 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import android.util.Log
+import com.firas.carcareai.core.model.MaintenanceExportScope
+import com.firas.carcareai.domain.usecase.maintenance.BuildMaintenanceReportUseCase
+import com.firas.carcareai.pdf.MaintenancePdfExporter
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 
 class MaintenanceViewModel(
     private val getMaintenancesByVehicleUseCase: GetMaintenancesByVehicleUseCase,
@@ -35,7 +43,9 @@ class MaintenanceViewModel(
     private val calculateMaintenanceScheduleUseCase: CalculateMaintenanceScheduleUseCase,
     private val getVehicleByIdUseCase: GetVehicleByIdUseCase,
     private val getMaintenanceIntervalsUseCase: GetMaintenanceIntervalsUseCase,
-    private val filterMaintenancesUseCase: FilterMaintenancesUseCase
+    private val filterMaintenancesUseCase: FilterMaintenancesUseCase,
+    private val buildMaintenanceReportUseCase: BuildMaintenanceReportUseCase,
+    private val maintenancePdfExporter: MaintenancePdfExporter
 ) : ViewModel() {
 
     private val _maintenances =
@@ -66,6 +76,14 @@ class MaintenanceViewModel(
 
     val maintenanceSortOrder: StateFlow<MaintenanceSortOrder> =
         _maintenanceSortOrder.asStateFlow()
+
+    private val _pdfExportState = MutableStateFlow<MaintenancePdfExportState>(
+            MaintenancePdfExportState.Idle)
+
+    val pdfExportState: StateFlow<MaintenancePdfExportState> =
+        _pdfExportState.asStateFlow()
+
+    private var pdfExportJob: Job? = null
 
 
     val filteredMaintenances: StateFlow<List<Maintenance>> =
@@ -111,6 +129,15 @@ class MaintenanceViewModel(
         // Réinitialise les filtres uniquement
         // lors d'un changement de véhicule.
         if (currentVehicleId != vehicleId) {
+
+            // Annule l'export associé au véhicule précédent.
+            pdfExportJob?.cancel()
+            pdfExportJob = null
+
+            // Réinitialise l'état de l'export PDF.
+            _pdfExportState.value =
+                MaintenancePdfExportState.Idle
+
             resetFilters()
             currentVehicleId = vehicleId
         }
@@ -261,5 +288,131 @@ class MaintenanceViewModel(
     fun resetFilters() {
         _maintenanceFilter.value = MaintenanceFilter()
         _maintenanceSortOrder.value = MaintenanceSortOrder.DATE_DESC
+    }
+
+    /**
+     * Génère et exporte un rapport d'entretien au format PDF.
+     *
+     * Selon le mode sélectionné, le rapport contient
+     * l'historique complet ou uniquement les entretiens filtrés.
+     *
+     * Les échéances sont toujours calculées à partir
+     * de l'historique complet du véhicule.
+     *
+     * @param vehicleId Identifiant du véhicule concerné.
+     * @param scope Périmètre des entretiens à exporter.
+     */
+    fun exportMaintenanceReport(
+        vehicleId: Long,
+        scope: MaintenanceExportScope
+    ) {
+
+        // Empêche plusieurs générations simultanées.
+        if (_pdfExportState.value == MaintenancePdfExportState.Loading) {
+            return
+        }
+
+        // Vérifie que le véhicule correspond à l'écran actuel.
+        if (currentVehicleId != vehicleId) {
+            return
+        }
+
+        // Conserve les critères actifs au moment de l'export.
+        val filter = maintenanceFilter.value
+        val sortOrder = maintenanceSortOrder.value
+
+        _pdfExportState.value = MaintenancePdfExportState.Loading
+
+        pdfExportJob = viewModelScope.launch {
+
+            try {
+
+                // Récupère les informations actuelles du véhicule.
+                val vehicle = checkNotNull(
+                    getVehicleByIdUseCase(vehicleId)
+                ) {
+                    "Véhicule introuvable."
+                }
+
+                // Récupère les entretiens et les intervalles personnalisés.
+                val (allMaintenances, customIntervals) = combine(
+                    getMaintenancesByVehicleUseCase(vehicleId),
+                    getMaintenanceIntervalsUseCase(vehicleId)
+                ) { maintenances, intervals ->
+
+                    maintenances to intervals
+
+                }.first()
+
+                // Prépare les données métier hors du thread principal.
+                val report = withContext(Dispatchers.Default) {
+
+                    // Calcule les échéances depuis l'historique complet.
+                    val schedules = calculateMaintenanceScheduleUseCase(
+                        vehicle = vehicle,
+                        maintenances = allMaintenances,
+                        customIntervals = customIntervals
+                    )
+
+                    // Sélectionne les entretiens selon le mode d'export.
+                    val exportFilter = when (scope) {
+
+                        MaintenanceExportScope.ALL ->
+                            MaintenanceFilter()
+
+                        MaintenanceExportScope.FILTERED ->
+                            filter
+                    }
+
+                    val selectedMaintenances = filterMaintenancesUseCase(
+                        maintenances = allMaintenances,
+                        filter = exportFilter,
+                        sortOrder = sortOrder
+                    )
+
+                    // Construit le rapport à partir des données sélectionnées.
+                    buildMaintenanceReportUseCase(
+                        vehicle = vehicle,
+                        maintenances = selectedMaintenances,
+                        schedules = schedules
+                    )
+                }
+
+                // Génère le fichier PDF.
+                val file = maintenancePdfExporter.export(report)
+
+                // Informe l'interface de la réussite de l'export.
+                _pdfExportState.value = MaintenancePdfExportState.Success(file)
+
+            } catch (exception: CancellationException) {
+
+                // Respecte le mécanisme d'annulation des coroutines.
+                throw exception
+
+            } catch (exception: Exception) {
+
+                Log.e(
+                    "MaintenanceViewModel",
+                    "Erreur pendant l'export du rapport PDF.",
+                    exception
+                )
+
+                _pdfExportState.value =
+                    MaintenancePdfExportState.Error
+            }
+        }
+    }
+
+    /**
+     * Réinitialise l'état de l'export PDF après son traitement
+     * par l'interface utilisateur.
+     *
+     * Ne modifie pas l'état lorsqu'une génération est en cours.
+     */
+    fun resetPdfExportState() {
+
+        if (_pdfExportState.value != MaintenancePdfExportState.Loading) {
+            _pdfExportState.value = MaintenancePdfExportState.Idle
+        }
     }
 }

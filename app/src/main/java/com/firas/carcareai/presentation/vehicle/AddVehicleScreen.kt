@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.firas.carcareai.core.model.FuelType
 import com.firas.carcareai.core.model.Vehicle
+import com.firas.carcareai.utils.toFrenchLabel
 
 
 @Composable
@@ -99,16 +100,7 @@ fun AddVehicleScreen(
                     }
                 )
 
-                Text(
-                    text = when (type) {
-                        FuelType.GASOLINE -> "Essence"
-                        FuelType.DIESEL -> "Diesel"
-                        FuelType.HYBRID -> "Hybride"
-                        FuelType.ELECTRIC -> "Électrique"
-                        FuelType.LPG -> "GPL"
-                        FuelType.OTHER -> "Autre"
-                    }
-                )
+                Text(text = type.toFrenchLabel())
             }
         }
 

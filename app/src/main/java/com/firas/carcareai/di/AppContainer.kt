@@ -13,6 +13,7 @@ import com.firas.carcareai.domain.repository.MaintenanceIntervalRepository
 import com.firas.carcareai.domain.repository.MaintenanceRepository
 import com.firas.carcareai.domain.repository.VehicleRepository
 import com.firas.carcareai.domain.usecase.maintenance.AddMaintenanceUseCase
+import com.firas.carcareai.domain.usecase.maintenance.BuildMaintenanceReportUseCase
 import com.firas.carcareai.domain.usecase.maintenance.CalculateMaintenanceScheduleUseCase
 import com.firas.carcareai.domain.usecase.maintenance.DeleteMaintenanceIntervalUseCase
 import com.firas.carcareai.domain.usecase.maintenance.DeleteMaintenanceUseCase
@@ -29,6 +30,8 @@ import com.firas.carcareai.domain.usecase.vehicle.DeleteVehicleUseCase
 import com.firas.carcareai.domain.usecase.vehicle.GetVehicleByIdUseCase
 import com.firas.carcareai.domain.usecase.vehicle.GetVehiclesUseCase
 import com.firas.carcareai.domain.usecase.vehicle.UpdateVehicleUseCase
+import com.firas.carcareai.pdf.MaintenancePdfExporter
+import com.firas.carcareai.pdf.MaintenancePdfGenerator
 
 private val MIGRATION_1_2 = object : Migration(1, 2) {
 
@@ -250,6 +253,34 @@ class AppContainer(context: Context) {
             maintenanceRepository = maintenanceRepository,
             getMaintenanceIntervalsUseCase = getMaintenanceIntervalsUseCase,
             calculateMaintenanceScheduleUseCase = calculateMaintenanceScheduleUseCase
+        )
+
+    /**
+     * Prépare les données métier du rapport d'entretien.
+     *
+     * Regroupe les informations du véhicule, son historique,
+     * ses échéances et ses statistiques financières.
+     */
+    val buildMaintenanceReportUseCase = BuildMaintenanceReportUseCase()
+
+    /**
+     * Générateur des rapports d'entretien au format PDF.
+     *
+     * Responsable de la mise en page, du dessin des composants
+     * et de la pagination automatique du document.
+     */
+    private val maintenancePdfGenerator = MaintenancePdfGenerator(context.applicationContext)
+
+    /**
+     * Gestionnaire d'export des rapports PDF.
+     *
+     * Responsable de la création des fichiers,
+     * de leur stockage temporaire et de la gestion
+     * du flux de sortie du document.
+     */
+    val maintenancePdfExporter = MaintenancePdfExporter(
+            context = context.applicationContext,
+            pdfGenerator = maintenancePdfGenerator
         )
 }
 

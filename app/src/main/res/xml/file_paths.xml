@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Répertoire dédié aux rapports PDF d'entretien. -->
+    <cache-path
+        name="maintenance_reports"
+        path="maintenance_reports/" />
+
+</paths>

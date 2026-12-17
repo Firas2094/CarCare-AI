@@ -3,6 +3,7 @@ package com.firas.carcareai.presentation.maintenance
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import com.firas.carcareai.domain.usecase.maintenance.AddMaintenanceUseCase
+import com.firas.carcareai.domain.usecase.maintenance.BuildMaintenanceReportUseCase
 import com.firas.carcareai.domain.usecase.maintenance.CalculateMaintenanceScheduleUseCase
 import com.firas.carcareai.domain.usecase.maintenance.DeleteMaintenanceUseCase
 import com.firas.carcareai.domain.usecase.maintenance.FilterMaintenancesUseCase
@@ -11,6 +12,7 @@ import com.firas.carcareai.domain.usecase.maintenance.GetMaintenanceIntervalsUse
 import com.firas.carcareai.domain.usecase.maintenance.GetMaintenancesByVehicleUseCase
 import com.firas.carcareai.domain.usecase.maintenance.UpdateMaintenanceUseCase
 import com.firas.carcareai.domain.usecase.vehicle.GetVehicleByIdUseCase
+import com.firas.carcareai.pdf.MaintenancePdfExporter
 
 class MaintenanceViewModelFactory(
     private val getMaintenancesByVehicleUseCase: GetMaintenancesByVehicleUseCase,
@@ -21,7 +23,9 @@ class MaintenanceViewModelFactory(
     private val calculateMaintenanceScheduleUseCase: CalculateMaintenanceScheduleUseCase,
     private val getVehicleByIdUseCase: GetVehicleByIdUseCase,
     private val getMaintenanceIntervalsUseCase: GetMaintenanceIntervalsUseCase,
-    private val filterMaintenancesUseCase: FilterMaintenancesUseCase
+    private val filterMaintenancesUseCase: FilterMaintenancesUseCase,
+    private val buildMaintenanceReportUseCase: BuildMaintenanceReportUseCase,
+    private val maintenancePdfExporter: MaintenancePdfExporter
 ) : ViewModelProvider.Factory {
 
     @Suppress("UNCHECKED_CAST")
@@ -39,7 +43,9 @@ class MaintenanceViewModelFactory(
                 calculateMaintenanceScheduleUseCase,
                 getVehicleByIdUseCase,
                 getMaintenanceIntervalsUseCase,
-                filterMaintenancesUseCase
+                filterMaintenancesUseCase,
+                buildMaintenanceReportUseCase,
+                maintenancePdfExporter
             ) as T
         }
 
