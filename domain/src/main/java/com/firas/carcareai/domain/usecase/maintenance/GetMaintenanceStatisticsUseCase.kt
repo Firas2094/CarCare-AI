@@ -4,6 +4,7 @@ import com.firas.carcareai.core.model.ExpenseByType
 import com.firas.carcareai.core.model.Maintenance
 import com.firas.carcareai.core.model.MaintenanceStatistics
 import com.firas.carcareai.core.model.MonthlyExpense
+import com.firas.carcareai.domain.utils.calculateAverageCostCents
 import java.time.Instant
 import java.time.YearMonth
 import java.time.ZoneId
@@ -28,12 +29,12 @@ class GetMaintenanceStatisticsUseCase {
             Math.addExact(total, requireNotNull(maintenance.costCents))
         }
 
-        // Coût moyen des entretiens avec un coût renseigné.
-        val averageCostCents = if (expenses.isEmpty()) {
-            0L
-        } else {
-            totalCostCents / expenses.size
-        }
+        // Calcule le coût moyen des entretiens avec un coût renseigné.
+        // Applique un arrondi au centime le plus proche.
+        val averageCostCents = calculateAverageCostCents(
+            totalCostCents = totalCostCents,
+            expenseCount = expenses.size
+        ) ?: 0L
 
         // Regroupement des dépenses par mois.
         val monthlyExpenses = expenses

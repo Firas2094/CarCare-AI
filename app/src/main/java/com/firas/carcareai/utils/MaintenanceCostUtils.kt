@@ -1,6 +1,9 @@
 package com.firas.carcareai.utils
 
 import java.math.BigDecimal
+import java.text.NumberFormat
+import java.util.Currency
+import java.util.Locale
 
 /**
  * Convertit un montant en euros saisi par l'utilisateur
@@ -28,14 +31,25 @@ fun parseCostToCents(input: String): Long? {
 }
 
 /**
- * Convertit les centimes en une chaîne en euros.
+ * Formate un montant exprimé en centimes
+ * dans un format monétaire français.
  *
- * Exemple : 12550L -> "125,50 €"
+ * @param costCents Montant facultatif exprimé en centimes.
+ * @return Montant formaté ou indication d'absence de coût.
  */
-fun formatCostFromCents(cents: Long?): String {
-    if (cents == null) return "Non renseigné"
+fun formatCostFromCents(costCents: Long?): String {
 
-    val euros = BigDecimal.valueOf(cents, 2)
+    if (costCents == null) {
+        return "Non renseigné"
+    }
 
-    return "${euros.toPlainString().replace('.', ',')} €"
+    val amount = BigDecimal.valueOf(costCents, 2)
+
+    val formatter = NumberFormat
+        .getCurrencyInstance(Locale.FRANCE)
+        .apply {
+            currency = Currency.getInstance("EUR")
+        }
+
+    return formatter.format(amount)
 }

@@ -29,6 +29,7 @@ import com.firas.carcareai.presentation.maintenance.components.MaintenanceFilter
 import com.firas.carcareai.utils.formatCostFromCents
 import com.firas.carcareai.utils.formatDate
 import androidx.compose.material3.MaterialTheme
+import com.firas.carcareai.presentation.maintenance.components.MaintenancePdfExportAction
 
 @Composable
 fun MaintenanceScreen(
@@ -136,6 +137,13 @@ fun MaintenanceScreen(
         }
 
         Spacer(modifier = Modifier.height(16.dp))
+
+        MaintenancePdfExportAction(
+            vehicleId = vehicleId,
+            viewModel = viewModel
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
 
         Button(
             onClick = { onAddMaintenance(vehicleId) }, modifier = Modifier.fillMaxWidth()
