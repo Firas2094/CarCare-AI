@@ -2,10 +2,11 @@ package com.firas.carcareai.di
 
 import android.content.Context
 import androidx.room.Room
-import androidx.room.migration.Migration
-import androidx.sqlite.db.SupportSQLiteDatabase
 import com.firas.carcareai.data.local.CarCareDatabase
+import com.firas.carcareai.data.local.migration.MIGRATION_1_2
+import com.firas.carcareai.data.local.migration.MIGRATION_2_3
 import com.firas.carcareai.data.local.migration.MIGRATION_3_4
+import com.firas.carcareai.data.local.migration.MIGRATION_4_5
 import com.firas.carcareai.data.repository.MaintenanceIntervalRepositoryImpl
 import com.firas.carcareai.data.repository.MaintenanceRepositoryImpl
 import com.firas.carcareai.data.repository.VehicleRepositoryImpl
@@ -32,77 +33,16 @@ import com.firas.carcareai.domain.usecase.vehicle.GetVehiclesUseCase
 import com.firas.carcareai.domain.usecase.vehicle.UpdateVehicleUseCase
 import com.firas.carcareai.pdf.MaintenancePdfExporter
 import com.firas.carcareai.pdf.MaintenancePdfGenerator
+import com.firas.carcareai.data.local.storage.MaintenanceAttachmentStorage
+import com.firas.carcareai.data.repository.MaintenanceAttachmentRepositoryImpl
+import com.firas.carcareai.domain.repository.MaintenanceAttachmentRepository
+import com.firas.carcareai.domain.usecase.maintenanceattachment.AddMaintenanceAttachmentUseCase
+import com.firas.carcareai.domain.usecase.maintenanceattachment.CleanupOrphanAttachmentsUseCase
+import com.firas.carcareai.domain.usecase.maintenanceattachment.DeleteMaintenanceAttachmentUseCase
+import com.firas.carcareai.domain.usecase.maintenanceattachment.GetMaintenanceAttachmentByIdUseCase
+import com.firas.carcareai.domain.usecase.maintenanceattachment.GetMaintenanceAttachmentsUseCase
+import com.firas.carcareai.attachment.MaintenanceAttachmentUriProvider
 
-private val MIGRATION_1_2 = object : Migration(1, 2) {
-
-    override fun migrate(db: SupportSQLiteDatabase) {
-
-        db.execSQL(
-            """
-            CREATE TABLE IF NOT EXISTS maintenances (
-                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
-                vehicleId INTEGER NOT NULL,
-                type TEXT NOT NULL,
-                date INTEGER NOT NULL,
-                mileage INTEGER NOT NULL,
-                cost REAL,
-                notes TEXT,
-                FOREIGN KEY(vehicleId)
-                    REFERENCES vehicles(id)
-                    ON DELETE CASCADE
-            )
-            """.trimIndent()
-        )
-
-        db.execSQL(
-            """
-            CREATE INDEX IF NOT EXISTS index_maintenances_vehicleId
-            ON maintenances(vehicleId)
-            """.trimIndent()
-        )
-    }
-}
-
-/**
- * Migration de la version 2 vers la version 3.
- *
- * Ajoute la table des intervalles personnalisés.
- *
- * Chaque véhicule peut définir ses propres
- * intervalles d'entretien :
- * - En kilomètres
- * - En mois
- * - Ou les deux
- *
- * Les véhicules et entretiens existants sont conservés.
- */
-private val MIGRATION_2_3 = object : Migration(2, 3) {
-
-    override fun migrate(db: SupportSQLiteDatabase) {
-
-        db.execSQL(
-            """
-            CREATE TABLE IF NOT EXISTS maintenance_intervals (
-                vehicleId INTEGER NOT NULL,
-                type TEXT NOT NULL,
-                intervalKm INTEGER,
-                intervalMonths INTEGER,
-                PRIMARY KEY(vehicleId, type),
-                FOREIGN KEY(vehicleId)
-                    REFERENCES vehicles(id)
-                    ON DELETE CASCADE
-            )
-            """.trimIndent()
-        )
-
-        db.execSQL(
-            """
-            CREATE INDEX IF NOT EXISTS index_maintenance_intervals_vehicleId
-            ON maintenance_intervals(vehicleId)
-            """.trimIndent()
-        )
-    }
-}
 
 /**
  * Conteneur principal des dépendances de CarCare AI.
@@ -133,7 +73,8 @@ class AppContainer(context: Context) {
             .addMigrations(
                 MIGRATION_1_2,
                 MIGRATION_2_3,
-                MIGRATION_3_4
+                MIGRATION_3_4,
+                MIGRATION_4_5
             )
             .build()
 
@@ -145,6 +86,8 @@ class AppContainer(context: Context) {
     private val vehicleDao = database.vehicleDao()
     private val maintenanceDao = database.maintenanceDao()
     private val maintenanceIntervalDao = database.maintenanceIntervalDao()
+    private val maintenanceAttachmentDao = database.maintenanceAttachmentDao()
+
 
     /**
      *  Repositories
@@ -159,6 +102,69 @@ class AppContainer(context: Context) {
 
     val maintenanceIntervalRepository: MaintenanceIntervalRepository =
         MaintenanceIntervalRepositoryImpl(maintenanceIntervalDao)
+
+
+    /**
+     * Gestionnaire du stockage physique des pièces jointes.
+     *
+     * Responsable de la copie, de la récupération
+     * et de la suppression des documents.
+     */
+    private val maintenanceAttachmentStorage = MaintenanceAttachmentStorage(context.applicationContext)
+
+    /**
+     * Repository des pièces jointes d'entretien.
+     *
+     * Coordonne la persistance des métadonnées dans Room
+     * et le stockage physique des documents.
+     */
+    val maintenanceAttachmentRepository: MaintenanceAttachmentRepository =
+        MaintenanceAttachmentRepositoryImpl(
+            attachmentDao = maintenanceAttachmentDao,
+            attachmentStorage = maintenanceAttachmentStorage
+        )
+
+    /**
+     * Maintenance Attachment UseCases
+     *
+     * Gestion des documents associés aux entretiens
+     * et du nettoyage des fichiers orphelins.
+     */
+
+    /**
+     * Observe les pièces jointes d'un entretien.
+     */
+    val getMaintenanceAttachmentsUseCase = GetMaintenanceAttachmentsUseCase(maintenanceAttachmentRepository)
+
+    /**
+     * Récupère une pièce jointe par son identifiant.
+     */
+    val getMaintenanceAttachmentByIdUseCase = GetMaintenanceAttachmentByIdUseCase(maintenanceAttachmentRepository)
+
+    /**
+     * Ajoute une pièce jointe à un entretien.
+     */
+    val addMaintenanceAttachmentUseCase = AddMaintenanceAttachmentUseCase(maintenanceAttachmentRepository)
+
+    /**
+     * Supprime une pièce jointe et son document physique.
+     */
+    val deleteMaintenanceAttachmentUseCase = DeleteMaintenanceAttachmentUseCase(maintenanceAttachmentRepository)
+
+    /**
+     * Nettoie les fichiers physiques qui ne sont
+     * plus référencés dans Room.
+     */
+    val cleanupOrphanAttachmentsUseCase = CleanupOrphanAttachmentsUseCase(maintenanceAttachmentRepository)
+
+    /**
+     * Génère les URI sécurisées permettant
+     * l'ouverture et le partage des pièces jointes.
+     */
+    val maintenanceAttachmentUriProvider = MaintenanceAttachmentUriProvider(
+        context = context.applicationContext,
+        attachmentStorage = maintenanceAttachmentStorage
+    )
 
     /**
      *  Vehicles UseCase
@@ -175,7 +181,9 @@ class AppContainer(context: Context) {
         GetVehicleByIdUseCase(vehicleRepository)
 
     val deleteVehicleUseCase =
-        DeleteVehicleUseCase(vehicleRepository)
+        DeleteVehicleUseCase(
+            repository = vehicleRepository,
+            cleanupOrphanAttachmentsUseCase = cleanupOrphanAttachmentsUseCase)
 
     val updateVehicleUseCase =
         UpdateVehicleUseCase(vehicleRepository)
@@ -199,7 +207,9 @@ class AppContainer(context: Context) {
         UpdateMaintenanceUseCase(maintenanceRepository)
 
     val deleteMaintenanceUseCase =
-        DeleteMaintenanceUseCase(maintenanceRepository)
+        DeleteMaintenanceUseCase(
+            repository = maintenanceRepository,
+            cleanupOrphanAttachmentsUseCase = cleanupOrphanAttachmentsUseCase)
 
 
     /**

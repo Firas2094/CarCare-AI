@@ -53,5 +53,30 @@
     <string name="pdf_export_error_message">Impossible de générer le rapport PDF.</string>
     <string name="pdf_export_action_error">Impossible d’ouvrir ou de partager le document.</string>
 
-   >
+    <!-- Partage des pièces jointes d'entretien. -->
+    <string name="maintenance_attachment_share_chooser_title">Partager le document</string>
+
+    <!-- Gestion des pièces jointes d'entretien. -->
+    <string name="maintenance_attachments_title">Pièces jointes</string>
+    <string name="maintenance_attachment_add">Ajouter un document</string>
+    <string name="maintenance_attachment_empty">Aucun document enregistré</string>
+    <string name="maintenance_attachment_open">Ouvrir</string>
+    <string name="maintenance_attachment_share">Partager</string>
+    <string name="maintenance_attachment_delete">Supprimer</string>
+    <string name="maintenance_attachment_cancel">Annuler</string>
+    <string name="maintenance_attachment_delete_title">Supprimer le document ?</string>
+    <string name="maintenance_attachment_delete_message">Voulez-vous supprimer définitivement le document « %1$s » ?</string>
+    <string name="maintenance_attachment_processing">Opération en cours…</string>
+    <string name="maintenance_attachment_error_load">Impossible de charger les documents.</string>
+    <string name="maintenance_attachment_error_import">Impossible d’importer le document.</string>
+    <string name="maintenance_attachment_error_delete">Impossible de supprimer le document.</string>
+    <string name="maintenance_attachment_dismiss_error">Fermer</string>
+
+    <plurals name="maintenance_attachments_count">
+        <item quantity="one">%d document</item>
+        <item quantity="other">%d documents</item>
+    </plurals>
+
+    <string name="maintenance_attachment_error_open">Impossible d’ouvrir le document.</string>
+    <string name="maintenance_attachment_error_share">Impossible de partager le document.</string>
 </resources>

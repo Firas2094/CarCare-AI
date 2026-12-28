@@ -22,6 +22,11 @@ import com.firas.carcareai.presentation.reminders.RemindersViewModelFactory
 import com.firas.carcareai.presentation.vehicle.VehicleViewModel
 import com.firas.carcareai.presentation.vehicle.VehicleViewModelFactory
 import com.firas.carcareai.worker.MaintenanceReminderScheduler
+import com.firas.carcareai.presentation.maintenanceattachment.MaintenanceAttachmentViewModel
+import com.firas.carcareai.presentation.maintenanceattachment.MaintenanceAttachmentViewModelFactory
+import android.util.Log
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 
 
 class MainActivity : ComponentActivity() {
@@ -32,6 +37,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var maintenanceIntervalViewModel: MaintenanceIntervalViewModel
     private lateinit var dashboardViewModel: DashboardViewModel
     private lateinit var remindersViewModel: RemindersViewModel
+    private lateinit var maintenanceAttachmentViewModel: MaintenanceAttachmentViewModel
 
     private val notificationVehicleId = mutableStateOf<Long?>(null)
 
@@ -40,6 +46,21 @@ class MainActivity : ComponentActivity() {
 
         handleNotificationIntent(intent)
         appContainer = AppContainer(applicationContext)
+
+
+
+        // Nettoie les fichiers orphelins laissés par une éventuelle interruption précédente.
+        lifecycleScope.launch {
+
+            appContainer.cleanupOrphanAttachmentsUseCase
+                .tryCleanup()
+                .onSuccess { deletedCount ->
+                    Log.d("CarCareAttachments", "Fichiers orphelins traités : $deletedCount")
+                }
+                .onFailure { exception ->
+                    Log.e("CarCareAttachments", "Erreur pendant le nettoyage des fichiers", exception)
+                }
+        }
 
         val vehicleViewModelfactory = VehicleViewModelFactory(
             getVehiclesUseCase = appContainer.getVehiclesUseCase,
@@ -78,6 +99,14 @@ class MainActivity : ComponentActivity() {
             getMaintenanceRemindersUseCase = appContainer.getMaintenanceRemindersUseCase
         )
 
+        val maintenanceAttachmentViewModelFactory = MaintenanceAttachmentViewModelFactory(
+                getMaintenanceAttachmentsUseCase = appContainer.getMaintenanceAttachmentsUseCase,
+                addMaintenanceAttachmentUseCase = appContainer.addMaintenanceAttachmentUseCase,
+                deleteMaintenanceAttachmentUseCase = appContainer.deleteMaintenanceAttachmentUseCase,
+                getMaintenanceAttachmentByIdUseCase = appContainer.getMaintenanceAttachmentByIdUseCase,
+                attachmentUriProvider = appContainer.maintenanceAttachmentUriProvider
+            )
+
 
 
 
@@ -106,6 +135,11 @@ class MainActivity : ComponentActivity() {
             remindersViewModelFactory
         )[RemindersViewModel::class.java]
 
+        maintenanceAttachmentViewModel = ViewModelProvider(
+            this,
+            maintenanceAttachmentViewModelFactory
+        )[MaintenanceAttachmentViewModel::class.java]
+
 
 
         MaintenanceReminderScheduler.schedule(applicationContext)
@@ -123,7 +157,8 @@ class MainActivity : ComponentActivity() {
                 notificationVehicleId = notificationVehicleId.value,
                 maintenanceIntervalViewModel = maintenanceIntervalViewModel,
                 dashboardViewModel = dashboardViewModel,
-                remindersViewModel = remindersViewModel
+                remindersViewModel = remindersViewModel,
+                maintenanceAttachmentViewModel = maintenanceAttachmentViewModel
             )
         }
     }
