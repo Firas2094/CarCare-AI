@@ -1,13 +1,12 @@
-
 # 🚗 CarCare-AI
 
 [![Android CI](https://github.com/Firas2094/CarCare-AI/actions/workflows/android-ci.yml/badge.svg)](https://github.com/Firas2094/CarCare-AI/actions/workflows/android-ci.yml)
 
 ### Modern Android Vehicle Maintenance Application
 
-CarCare-AI is a native Android application designed to help users manage their vehicles, track maintenance operations, monitor maintenance expenses, anticipate upcoming service requirements, and export professional maintenance reports.
+CarCare-AI is a native Android application designed to help users manage their vehicles, track maintenance operations, monitor maintenance expenses, anticipate upcoming service requirements, manage maintenance documents, and export professional maintenance reports.
 
-Built with Kotlin, Jetpack Compose, Room, and a modular Clean Architecture approach, this project demonstrates modern Android development practices, separation of concerns, reactive programming, and maintainable application design.
+Built with Kotlin, Jetpack Compose, Room, and a modular Clean Architecture approach, this project demonstrates modern Android development practices, separation of concerns, reactive programming, secure local file management, and maintainable application design.
 
 The project is actively evolving, with AI-powered features planned for future releases.
 
@@ -28,6 +27,7 @@ The project is actively evolving, with AI-powered features planned for future re
 - Store garage information and maintenance notes.
 - Edit and delete maintenance records.
 - View maintenance history for each vehicle.
+- Associate supporting documents with maintenance records.
 
 ### 🔍 Advanced Maintenance History Filtering and Sorting
 
@@ -87,6 +87,32 @@ The project is actively evolving, with AI-powered features planned for future re
 - Reuse shared financial calculation and rounding logic.
 - Generate reports offline without external PDF libraries or broad storage permissions.
 
+### 📎 Maintenance Attachments and Document Management
+
+- Attach multiple documents to each maintenance record.
+- Import PDF invoices, JPEG images, and PNG images.
+- Store repair photos, receipts, invoices, and supporting documents.
+- Select documents using the Android Storage Access Framework.
+- Import files without requesting broad storage permissions.
+- Copy imported documents into private application storage.
+- Preserve original filenames for display and sharing.
+- Generate unique UUID-based filenames for internal storage.
+- Store attachment metadata separately in Room Database.
+- Display attachment names, file sizes, and document counters.
+- Observe attachment lists reactively using Kotlin Flow.
+- Open documents using compatible external applications.
+- Securely share documents through AndroidX FileProvider.
+- Delete individual attachments with user confirmation.
+- Automatically remove attachment database records when their parent maintenance or vehicle is deleted.
+- Clean up orphaned physical files after maintenance or vehicle deletion.
+- Run orphan file cleanup at application startup.
+- Protect existing attachments during concurrent import, deletion, and cleanup operations.
+- Reject unsupported MIME types, empty files, and files exceeding 20 MiB.
+- Perform file operations asynchronously using Kotlin Coroutines.
+- Handle loading, import, deletion, opening, and sharing errors.
+- Provide reusable Jetpack Compose attachment management components.
+- Keep imported documents accessible offline.
+
 ### 🔔 Maintenance Reminders Center
 
 - Centralized maintenance reminders for all registered vehicles.
@@ -114,8 +140,11 @@ The project is actively evolving, with AI-powered features planned for future re
 - Local persistence using Room Database.
 - Vehicle and maintenance information available offline.
 - Offline maintenance statistics and PDF report generation.
+- Offline access to imported maintenance documents.
+- Private application file storage.
 - Reactive data management with Kotlin Flow.
 - Database migrations preserving existing user data.
+- Automatic orphan file cleanup.
 
 ## 🛠️ Tech Stack
 
@@ -125,7 +154,12 @@ The project is actively evolving, with AI-powered features planned for future re
 | UI | Jetpack Compose, Material Design 3 |
 | Architecture | Clean Architecture, MVVM |
 | Asynchronous Programming | Kotlin Coroutines, Flow, StateFlow |
+| Concurrency Management | Coroutine Mutex |
 | Local Database | Room |
+| Database Migrations | Room Migration |
+| Local File Storage | Android Internal Storage, Java IO |
+| Document Selection | Storage Access Framework, Activity Result APIs |
+| Document Metadata | ContentResolver, OpenableColumns |
 | Background Processing | WorkManager |
 | Navigation | Jetpack Navigation Compose |
 | Dependency Management | Gradle Kotlin DSL, Version Catalog |
@@ -145,10 +179,10 @@ and domain models.
 
 ```mermaid
 flowchart TD
-    A["App Module<br/>Jetpack Compose, ViewModels, Navigation, PDF Export"]
+    A["App Module<br/>Jetpack Compose, ViewModels, Navigation, PDF Export, Attachments"]
     B["Domain Module<br/>Use Cases, Repository Interfaces"]
-    C["Data Module<br/>Room, DAO, Repository Implementations"]
-    D["Model Module<br/>Vehicle, Maintenance, MaintenanceSchedule, MaintenanceReminder, MaintenanceFilter, MaintenanceSortOrder, MaintenanceReport, MaintenanceExportScope"]
+    C["Data Module<br/>Room, DAO, File Storage, Repository Implementations"]
+    D["Model Module<br/>Core Business Models"]
 
     A --> B
     A --> D
@@ -165,10 +199,25 @@ flowchart TD
 
 ### Architecture Responsibilities
 
-- **App:** UI components, navigation, ViewModels, notifications, background tasks, native PDF generation, secure file sharing, and dependency configuration.
-- **Domain:** Business logic, repository contracts, maintenance calculations, statistics, reminder use cases, maintenance history filtering and sorting, report construction, and shared financial calculations.
-- **Data:** Room database, DAO implementations, entity mapping, database migrations, and repositories.
+- **App:** UI components, navigation, ViewModels, notifications, background tasks, native PDF generation, document selection, secure file sharing, and dependency configuration.
+- **Domain:** Business logic, repository contracts, maintenance calculations, statistics, reminder use cases, maintenance history filtering and sorting, report construction, attachment management, and orphan cleanup orchestration.
+- **Data:** Room Database, DAO implementations, entity mapping, database migrations, private file storage, and repository implementations.
 - **Model:** Core business models shared across application layers.
+
+### Core Business Models
+
+- Vehicle
+- Maintenance
+- MaintenanceType
+- MaintenanceSchedule
+- MaintenanceStatus
+- MaintenanceReminder
+- MaintenanceFilter
+- MaintenanceSortOrder
+- MaintenanceStatistics
+- MaintenanceReport
+- MaintenanceExportScope
+- MaintenanceAttachment
 
 This modular structure promotes maintainability,
 testability, scalability, and separation of concerns.
@@ -199,8 +248,9 @@ flowchart LR
 ```
 
 This reactive approach ensures that maintenance schedules,
-financial statistics, filtered maintenance history, and maintenance
-reminders are updated when their underlying data changes.
+financial statistics, filtered maintenance history, maintenance
+reminders, and attachment lists are updated when their
+underlying data changes.
 
 ### Maintenance Reminders Architecture
 
@@ -378,6 +428,333 @@ and shared using content URIs with temporary read permissions.
 
 Permanent saving to a user-selected location is planned for a future release.
 
+### Maintenance Attachments Architecture
+
+The attachment management feature separates document selection,
+business logic, metadata persistence, physical file storage,
+and secure document access.
+
+Each maintenance record can contain multiple attachments,
+including invoices, repair photos, and supporting documents.
+
+The domain model remains independent of Android-specific
+file and database implementations.
+
+```mermaid
+flowchart TD
+    A["MaintenanceDetailScreen"]
+    B["MaintenanceAttachmentsContent"]
+    C["MaintenanceAttachmentsSection"]
+    D["Android Document Picker"]
+    E["MaintenanceAttachmentViewModel"]
+    F["Attachment Use Cases"]
+    G["MaintenanceAttachmentRepository"]
+    H["MaintenanceAttachmentRepositoryImpl"]
+    I["MaintenanceAttachmentDao"]
+    J["Room Database"]
+    K["MaintenanceAttachmentStorage"]
+    L["Private Application Storage"]
+
+    A --> B
+    B --> C
+    C -->|User actions| B
+    B --> D
+    D -->|Selected document| B
+    B --> E
+    E --> F
+    F --> G
+    G --> H
+    H --> I
+    H --> K
+    I --> J
+    K --> L
+    E -->|Reactive UI state| B
+
+    style A fill:#1565C0,color:#fff
+    style B fill:#1565C0,color:#fff
+    style C fill:#00838F,color:#fff
+    style E fill:#1565C0,color:#fff
+    style F fill:#2E7D32,color:#fff
+    style G fill:#2E7D32,color:#fff
+    style H fill:#EF6C00,color:#fff
+    style J fill:#EF6C00,color:#fff
+    style L fill:#6A1B9A,color:#fff
+```
+
+#### Attachment Responsibilities
+
+| Component | Responsibility |
+|---|---|
+| MaintenanceAttachment | Core attachment business model |
+| MaintenanceAttachmentEntity | Room attachment metadata representation |
+| MaintenanceAttachmentDao | Attachment metadata persistence and queries |
+| MaintenanceAttachmentMapper | Conversion between Room entities and domain models |
+| MaintenanceAttachmentStorage | Private physical file storage and file validation |
+| MaintenanceAttachmentRepository | Domain repository contract |
+| MaintenanceAttachmentRepositoryImpl | Coordination of database and file operations |
+| GetMaintenanceAttachmentsUseCase | Reactive observation of maintenance attachments |
+| GetMaintenanceAttachmentByIdUseCase | Retrieve an individual attachment |
+| AddMaintenanceAttachmentUseCase | Attachment import and business validation |
+| DeleteMaintenanceAttachmentUseCase | Attachment deletion |
+| CleanupOrphanAttachmentsUseCase | Removal of unreferenced physical files |
+| MaintenanceAttachmentViewModel | Attachment operations and UI state management |
+| MaintenanceAttachmentViewModelFactory | ViewModel dependency configuration |
+| MaintenanceAttachmentUiState | Attachment list, loading, operation, and error states |
+| MaintenanceAttachmentsContent | Document selection and UI workflow orchestration |
+| MaintenanceAttachmentsSection | Reusable attachment management UI |
+| MaintenanceAttachmentFileProvider | Secure file access through content URIs |
+| MaintenanceAttachmentUriProvider | Generation of attachment content URIs |
+| MaintenanceAttachmentUtils | Document metadata, formatting, opening, and sharing utilities |
+
+#### Attachment Data Relationships
+
+The database uses one-to-many relationships between
+vehicles, maintenance records, and attachments.
+
+```mermaid
+erDiagram
+    VEHICLES ||--o{ MAINTENANCES : contains
+    MAINTENANCES ||--o{ MAINTENANCE_ATTACHMENTS : contains
+
+    VEHICLES {
+        long id PK
+    }
+
+    MAINTENANCES {
+        long id PK
+        long vehicleId FK
+    }
+
+    MAINTENANCE_ATTACHMENTS {
+        long id PK
+        long maintenanceId FK
+        string fileName
+        string storedFileName UK
+        string mimeType
+        long sizeBytes
+        long createdAt
+    }
+```
+
+The diagram illustrates the relationships relevant
+to maintenance attachment management.
+
+Foreign keys and cascading deletion maintain database
+referential integrity.
+
+The attachment table includes an index on the parent
+maintenance identifier and a unique index on the internal
+storage filename.
+
+#### Attachment File Storage Strategy
+
+Attachment metadata and physical file content are
+stored separately.
+
+Room stores:
+
+- Attachment identifier.
+- Parent maintenance identifier.
+- Original filename.
+- Internal storage filename.
+- MIME type.
+- File size in bytes.
+- Creation timestamp.
+
+The actual documents are stored in the application's
+private internal storage.
+
+```text
+Application Internal Storage/
+└── files/
+    └── maintenance_attachments/
+        ├── <uuid>.pdf
+        ├── <uuid>.jpg
+        └── <uuid>.png
+```
+
+UUID-based filenames prevent naming conflicts between
+documents with identical original filenames.
+
+Files are copied into application storage rather than
+retaining a dependency on their original external location.
+
+Document imports are restricted to PDF, JPEG, and PNG MIME
+types, with a maximum individual file size of 20 MiB.
+
+File content is streamed instead of being loaded entirely
+into memory.
+
+Attachment metadata is stored in Room rather than storing
+large binary objects directly in the database.
+
+Unlike generated PDF reports, imported attachments are
+persistent application files rather than temporary cache files.
+
+#### Secure Attachment Opening and Sharing
+
+Attachment documents are shared using AndroidX FileProvider.
+
+```mermaid
+flowchart LR
+    A["Attachment in Private Storage"]
+    B["MaintenanceAttachmentUriProvider"]
+    C["AndroidX FileProvider"]
+    D["Content URI"]
+    E["Android Intent"]
+    F["External Viewer or Share Sheet"]
+
+    A --> B
+    B --> C
+    C --> D
+    D --> E
+    E --> F
+
+    style A fill:#EF6C00,color:#fff
+    style B fill:#1565C0,color:#fff
+    style C fill:#1565C0,color:#fff
+    style D fill:#6A1B9A,color:#fff
+    style F fill:#00838F,color:#fff
+```
+
+Security measures include:
+
+- Private application storage.
+- Dedicated attachment FileProvider authority.
+- Restricted FileProvider directory configuration.
+- Non-exported content provider.
+- Temporary URI read permissions.
+- No direct exposure of internal file paths.
+- Attachment ownership validation before URI generation.
+- No broad Android storage permissions.
+- Original filename preservation for display and compatible sharing applications.
+
+#### Attachment Consistency and Concurrency
+
+Database records and physical files are managed through
+a dedicated repository implementation.
+
+A shared Kotlin Coroutine `Mutex` serializes attachment
+import, deletion, and orphan cleanup operations.
+
+The repository coordinates:
+
+- Physical file creation.
+- Attachment metadata persistence.
+- Attachment deletion.
+- Recovery from incomplete import operations.
+- Cleanup of unreferenced physical files.
+
+Incomplete file copies are removed when an import fails.
+
+Because database transactions and physical file operations
+cannot form a single atomic transaction, orphan cleanup
+provides an additional recovery mechanism.
+
+#### Automatic Orphan File Cleanup
+
+When a maintenance record or vehicle is deleted,
+Room automatically deletes the related attachment metadata
+through foreign key cascading.
+
+However, Room cannot directly delete physical files
+stored in the application's internal storage.
+
+A dedicated cleanup use case resolves this limitation.
+
+```mermaid
+flowchart TD
+    A["Delete Maintenance"]
+    B["Delete Vehicle"]
+    C["Application Startup"]
+    D["Room Cascade Deletion"]
+    E["CleanupOrphanAttachmentsUseCase"]
+    F["MaintenanceAttachmentRepositoryImpl"]
+    G["Read Referenced Filenames from Room"]
+    H["List Physical Attachment Files"]
+    I["Compare Database and File Storage"]
+    J{"File Referenced?"}
+    K["Preserve File"]
+    L["Delete Orphan File"]
+
+    A --> D
+    B --> D
+    D --> E
+    C --> E
+    E --> F
+    F --> G
+    F --> H
+    G --> I
+    H --> I
+    I --> J
+    J -->|Yes| K
+    J -->|No| L
+
+    style D fill:#EF6C00,color:#fff
+    style E fill:#2E7D32,color:#fff
+    style F fill:#EF6C00,color:#fff
+    style K fill:#2E7D32,color:#fff
+    style L fill:#C62828,color:#fff
+```
+
+Cleanup is triggered:
+
+- After deleting a maintenance record.
+- After deleting a vehicle.
+- When the application starts.
+
+Only unreferenced attachment files matching the application's
+storage naming convention are targeted for cleanup.
+
+Referenced documents belonging to other maintenance records
+and vehicles remain intact.
+
+### Database Migration Strategy
+
+CarCare-AI uses explicit Room migrations to preserve
+existing user data when the database schema evolves.
+
+The current database schema version is **5**.
+
+| Migration | Description |
+|---|---|
+| 1 → 2 | Introduce maintenance records |
+| 2 → 3 | Introduce custom maintenance intervals |
+| 3 → 4 | Convert maintenance costs to integer cents and introduce garage information |
+| 4 → 5 | Introduce maintenance attachments and related indexes |
+
+Database migrations are organized into dedicated files:
+
+```text
+data/
+└── local/
+    └── migration/
+        ├── Migration1To2.kt
+        ├── Migration2To3.kt
+        ├── Migration3To4.kt
+        └── Migration4To5.kt
+```
+
+```mermaid
+flowchart LR
+    V1["Version 1"] --> V2["Version 2<br/>Maintenance"]
+    V2 --> V3["Version 3<br/>Custom Intervals"]
+    V3 --> V4["Version 4<br/>Costs and Garage"]
+    V4 --> V5["Version 5<br/>Attachments"]
+
+    style V1 fill:#546E7A,color:#fff
+    style V2 fill:#1565C0,color:#fff
+    style V3 fill:#1565C0,color:#fff
+    style V4 fill:#1565C0,color:#fff
+    style V5 fill:#2E7D32,color:#fff
+```
+
+All migration paths are registered in the application's
+dependency container.
+
+The migration strategy avoids destructive database recreation
+and preserves existing vehicle and maintenance records.
+
 ## 🧪 Testing and Quality Assurance
 
 CarCare-AI combines automated testing, continuous integration,
@@ -424,6 +801,8 @@ and manual functional validation.
 
 ### Functional Validation
 
+#### Vehicle and Maintenance Management
+
 - Vehicle management workflows.
 - Maintenance management workflows.
 - Maintenance statistics dashboard.
@@ -435,6 +814,9 @@ and manual functional validation.
 - Maintenance history search, filtering, sorting, and reset workflows.
 - Maintenance detail navigation, editing, and deletion.
 - Reactive history updates and maintenance schedule recalculation.
+
+#### PDF Report Validation
+
 - Native PDF generation on a physical Android device.
 - PDF document opening using external applications.
 - Multi-page report layout validation.
@@ -444,6 +826,40 @@ and manual functional validation.
 - Personalized PDF filename and mileage formatting.
 - PDF sharing through Bluetooth and Google Drive.
 
+#### Maintenance Attachment Validation
+
+Functional testing performed on a physical Samsung Galaxy A12
+(SM-A127F), running Android 13.
+
+| Test Scenario | Result |
+|---|---|
+| PDF document import | Passed |
+| Image import | Passed |
+| Original filename display | Passed |
+| File size display | Passed |
+| Multiple attachments per maintenance | Passed |
+| Document opening | Passed |
+| Android document sharing workflow | Passed |
+| Attachment deletion confirmation | Passed |
+| Individual attachment deletion | Passed |
+| Attachment list updates | Passed |
+| Empty attachment state | Passed |
+| Attachment persistence | Passed |
+| Vehicle deletion with associated attachments | Passed |
+| Final physical file cleanup verification | Passed |
+| Preservation of unrelated vehicle attachments | Passed |
+| Application restart without errors | Passed |
+| Room migration from version 4 to version 5 | Passed |
+| Existing user data preservation | Passed |
+| Existing automated test suite | Passed |
+
+Physical attachment storage was inspected using
+Android Studio Device Explorer after deleting a dedicated
+test vehicle and restarting the application.
+
+The remaining document associated with another vehicle
+was successfully preserved.
+
 ### Follow-up Validation
 
 - Autonomous periodic notification execution in the background.
@@ -452,6 +868,14 @@ and manual functional validation.
 - Additional financial rounding regression tests.
 - PDF viewer availability and temporary file handling.
 - Email attachment sharing with Gmail.
+- Dedicated automated tests for maintenance attachment use cases.
+- Automated Room migration and foreign key cascade tests.
+- Attachment file size boundary tests.
+- Unsupported MIME type and empty file validation tests.
+- Content-based document format validation.
+- Concurrent attachment import and deletion tests.
+- Recovery tests for interrupted file operations.
+- Independent validation of immediate orphan cleanup and startup recovery.
 
 Functional testing is performed on Android emulators
 and physical Android devices.
@@ -478,12 +902,12 @@ and detect regressions before changes are merged.
 CarCare-AI is an actively developed Android application.
 
 The current development phase focuses on reliable vehicle maintenance
-management, financial analysis, native PDF reporting, and a robust
-business layer before introducing AI-powered capabilities.
+management, financial analysis, native PDF reporting, document management,
+and a robust business layer before introducing AI-powered capabilities.
 
 ### ✅ Implemented Features
 
-- Vehicle management (create, read, update, delete).
+- Vehicle management.
 - Maintenance history and tracking.
 - Maintenance expense and garage information tracking.
 - Maintenance scheduling based on mileage and dates.
@@ -513,6 +937,16 @@ business layer before introducing AI-powered capabilities.
 - Personalized PDF filenames.
 - Shared financial calculation and rounding logic.
 - Maintenance report unit tests.
+- Multiple document attachments per maintenance.
+- PDF invoice and image import.
+- Persistent private attachment storage.
+- Reactive attachment management.
+- Secure attachment opening and sharing.
+- Attachment deletion with confirmation.
+- Cascading attachment metadata deletion.
+- Automatic orphan file cleanup.
+- Concurrent attachment operation management.
+- Room database migration to version 5.
 - Continuous integration using GitHub Actions.
 
 ### 🔄 Current Development Priorities
@@ -520,7 +954,8 @@ business layer before introducing AI-powered capabilities.
 - Improving business rules and maintenance calculations.
 - Strengthening application stability and error handling.
 - Improving notification reliability.
-- Strengthening PDF export and sharing reliability.
+- Strengthening PDF export and document sharing reliability.
+- Improving attachment management reliability.
 - Improving code reusability and maintainability.
 - Expanding automated test coverage where relevant.
 - Preparing the application for future AI integration.
@@ -529,9 +964,8 @@ business layer before introducing AI-powered capabilities.
 
 #### Vehicle and Maintenance Management
 
-- Data backup and restore.
+- Data backup and restore, including maintenance attachments.
 - Permanent PDF saving at a user-selected location.
-- Maintenance photos, invoices, and supporting attachments.
 - Vehicle information import using license plates.
 - Improved maintenance reminder experience.
 
@@ -550,10 +984,11 @@ business layer before introducing AI-powered capabilities.
 - Intelligent maintenance predictions.
 - AI-assisted vehicle maintenance insights.
 - Personalized maintenance suggestions based on vehicle history.
+- Potential document analysis and maintenance information extraction.
 
 #### Technical Improvements
 
-- Dependency injection migration to Hilt or Dagger.
+- Dependency injection migration from manual DI to Koin.
 - Internationalization with French, English, and Arabic support.
 - Right-to-left layout support.
 - Additional languages in future releases.
@@ -576,8 +1011,11 @@ The current user interface is a functional first version.
 Development currently prioritizes business logic,
 application architecture, and feature reliability.
 
-A complete UI/UX redesign is planned once the core
-business functionalities reach sufficient maturity.
+A migration from manual dependency injection to Koin
+is planned before the complete UI/UX redesign.
+
+The redesign will be introduced once the core business
+functionalities reach sufficient maturity.
 
 The objective is to deliver an application that combines
 robust engineering with a modern, accessible,
@@ -585,8 +1023,9 @@ and intuitive user experience.
 
 ## 📱 Screenshots
 
-Application screenshots and PDF report previews will be added
-in an upcoming documentation update.
+Application screenshots, PDF report previews, and maintenance
+attachment workflow illustrations will be added in an upcoming
+documentation update.
 
 ## 🚀 Getting Started
 
@@ -627,13 +1066,13 @@ Windows:
 Linux / macOS:
 
 ```bash
-./gradlew testDebugUnitTest :domain:test
+./gradlew test
 ```
 
 Windows:
 
 ```powershell
-.\gradlew.bat testDebugUnitTest :domain:test
+.\gradlew.bat test
 ```
 
 ## 🧠 Roadmap Checklist
@@ -667,13 +1106,27 @@ Windows:
 - [x] Personalized PDF filenames
 - [x] Maintenance report unit tests
 - [x] Shared financial rounding logic
+- [x] Maintenance photos and invoice attachments
+- [x] Multiple attachments per maintenance
+- [x] Secure PDF and image import
+- [x] Private persistent attachment storage
+- [x] UUID-based internal filenames
+- [x] Reactive attachment lists
+- [x] Secure attachment opening and sharing
+- [x] Individual attachment deletion
+- [x] Cascading attachment metadata deletion implementation
+- [x] Automatic orphan file cleanup
+- [x] Concurrent attachment operation management
+- [x] Maintenance attachment functional validation
+- [x] Room database migration to version 5
+- [x] Database migration code organization
 - [x] GitHub Actions continuous integration
 
 ### Upcoming Features
 
 - [ ] Permanent PDF saving at a user-selected location
 - [ ] Data backup and restore
-- [ ] Maintenance photos and invoice attachments
+- [ ] Backup and restore of maintenance attachments
 - [ ] Fuel expense tracking
 - [ ] Advanced financial analytics
 - [ ] Interactive expense charts
@@ -685,14 +1138,16 @@ Windows:
 - [ ] Intelligent maintenance predictions
 - [ ] Intelligent vehicle maintenance insights
 - [ ] Improved notification experience
+- [ ] Automated attachment and file storage tests
 - [ ] Expanded automated test coverage
 
 ### Final Development and Refactoring Phase
 
+- [ ] Dependency injection migration to Koin
 - [ ] Internationalization (FR / EN / AR)
 - [ ] Right-to-left layout support
 - [ ] Additional language support
-- [ ] Dependency injection migration (Hilt or Dagger)
+- [ ] Centralization of application string resources
 - [ ] Technical refactoring and code optimization
 - [ ] Complete UI/UX redesign
 - [ ] Modern reusable Compose components
@@ -710,6 +1165,9 @@ CarCare-AI is a personal engineering project focused on:
 - Implementing reactive and offline-first mobile applications.
 - Developing reliable maintenance management business logic.
 - Implementing native document generation and secure file sharing.
+- Managing persistent documents with secure local storage.
+- Maintaining consistency between database records and physical files.
+- Managing concurrent operations using Kotlin Coroutines.
 - Applying automated testing and continuous integration.
 - Integrating AI into practical mobile applications.
 - Continuously improving code quality and software design.

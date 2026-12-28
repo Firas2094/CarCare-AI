@@ -16,6 +16,7 @@ import com.firas.carcareai.presentation.maintenance.EditMaintenanceScreen
 import com.firas.carcareai.presentation.maintenance.MaintenanceDetailScreen
 import com.firas.carcareai.presentation.maintenance.MaintenanceScreen
 import com.firas.carcareai.presentation.maintenance.MaintenanceViewModel
+import com.firas.carcareai.presentation.maintenanceattachment.MaintenanceAttachmentViewModel
 import com.firas.carcareai.presentation.maintenanceinterval.MaintenanceIntervalScreen
 import com.firas.carcareai.presentation.maintenanceinterval.MaintenanceIntervalViewModel
 import com.firas.carcareai.presentation.reminders.RemindersScreen
@@ -33,7 +34,8 @@ fun CarCareNavigation(
     notificationVehicleId: Long? = null,
     maintenanceIntervalViewModel: MaintenanceIntervalViewModel,
     dashboardViewModel: DashboardViewModel,
-    remindersViewModel: RemindersViewModel
+    remindersViewModel: RemindersViewModel,
+    maintenanceAttachmentViewModel: MaintenanceAttachmentViewModel
 ) {
     val navController = rememberNavController()
 
@@ -186,6 +188,7 @@ fun CarCareNavigation(
             MaintenanceDetailScreen(
                 maintenanceId = maintenanceId,
                 viewModel = maintenanceViewModel,
+                maintenanceAttachmentViewModel = maintenanceAttachmentViewModel,
                 onEditMaintenance = { id ->
                     navController.navigate(
                         "edit_maintenance/$id"

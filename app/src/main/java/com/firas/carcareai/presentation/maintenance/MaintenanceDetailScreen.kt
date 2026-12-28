@@ -25,11 +25,14 @@ import androidx.compose.ui.unit.dp
 import com.firas.carcareai.core.model.toFrenchLabel
 import com.firas.carcareai.utils.formatCostFromCents
 import com.firas.carcareai.utils.formatDate
+import com.firas.carcareai.presentation.maintenanceattachment.MaintenanceAttachmentViewModel
+import com.firas.carcareai.presentation.maintenanceattachment.components.MaintenanceAttachmentsContent
 
 @Composable
 fun MaintenanceDetailScreen(
     maintenanceId: Long,
     viewModel: MaintenanceViewModel,
+    maintenanceAttachmentViewModel: MaintenanceAttachmentViewModel,
     onEditMaintenance: (Long) -> Unit,
     onMaintenanceDeleted: () -> Unit
 ) {
@@ -61,6 +64,13 @@ fun MaintenanceDetailScreen(
         Text(text = "Coût : $formattedCost")
         Text(text = "Garage : ${currentMaintenance.garageName?.takeIf { it.isNotBlank() } ?: "Non renseigné"}")
         Text(text = "Notes : ${currentMaintenance.notes?.takeIf { it.isNotBlank() } ?: "Aucune note"}")
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        MaintenanceAttachmentsContent(
+            maintenanceId = maintenanceId,
+            viewModel = maintenanceAttachmentViewModel
+        )
 
         Spacer(modifier = Modifier.height(12.dp))
 

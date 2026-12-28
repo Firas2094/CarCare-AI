@@ -39,6 +39,19 @@
 
         </provider>
 
+        <!-- Partage sécurisé des pièces jointes d'entretien. -->
+        <provider
+            android:name=".attachment.MaintenanceAttachmentFileProvider"
+            android:authorities="${applicationId}.maintenance.attachments"
+            android:exported="false"
+            android:grantUriPermissions="true">
+
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/maintenance_attachment_paths" />
+
+        </provider>
+
     </application>
 
 </manifest>
